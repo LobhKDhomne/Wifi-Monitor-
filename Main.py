@@ -20,6 +20,8 @@ import struct
 import time
 import sys
 import os
+import shutil
+from pathlib import Path
 from datetime import datetime
 
 # ── optional rich import for pretty output ──────────────────────────────────
@@ -85,7 +87,19 @@ def scan_wifi_networks() -> list[dict]:
 
     elif sys.platform == "darwin":
         try:
-            airport = "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport"
+            airport_paths = [
+                "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport",
+                "/usr/sbin/airport",
+                "/usr/local/bin/airport",
+                "/opt/homebrew/bin/airport",
+            ]
+            airport = shutil.which("airport") or next(
+                (path for path in airport_paths if Path(path).exists()),
+                None,
+            )
+            if not airport:
+                raise FileNotFoundError("airport utility not found")
+
             result = subprocess.run([airport, "-s"], capture_output=True, text=True)
             lines = result.stdout.strip().splitlines()
             for line in lines[1:]:  # skip header
